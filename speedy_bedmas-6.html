@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Speedy BEDMAS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+
+:root {
+  --bg:      #f4f6f8;
+  --surface: #edf0f3;
+  --card:    #ffffff;
+  --border:  #dde2e8;
+  --border2: #ccd2da;
+
+  --mint:     #6bbfb5;
+  --mint-dim: #a8d8d3;
+  --mint-soft:#e8f4f3;
+
+  --blue:     #7499c2;
+  --blue-dim: #b0c8e0;
+  --blue-soft:#eaf0f8;
+
+  --rose:     #c27474;
+  --rose-dim: #dda8a8;
+  --rose-soft:#f8eded;
+
+  --text:    #2d3540;
+  --muted:   #8a96a3;
+  --muted2:  #b0b9c4;
+
+  --correct: #5a9e7a;
+  --wrong:   #b86060;
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-x: hidden;
+}
+
+body::after {
+  content:'';
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(ellipse 55% 45% at 10% 70%, rgba(107,191,181,0.08) 0%, transparent 65%),
+    radial-gradient(ellipse 45% 40% at 90% 15%, rgba(116,153,194,0.07) 0%, transparent 60%);
+  pointer-events:none;
+  z-index:0;
+}
+
+.wrap {
+  position:relative;
+  z-index:1;
+  width:100%;
+  max-width:680px;
+  padding:24px 20px;
+}
+
+/* ── SCREENS ── */
+.screen{display:none;}
+.screen.active{display:block;animation:up 0.35s ease;}
+@keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── TYPOGRAPHY ── */
+.eyebrow {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;
+  letter-spacing:4px;
+  color:var(--muted);
+  text-transform:uppercase;
+  margin-bottom:10px;
+}
+
+.title {
+  font-size:clamp(40px,8vw,66px);
+  font-weight:700;
+  line-height:1;
+  letter-spacing:-1px;
+  margin-bottom:6px;
+  color:var(--text);
+}
+.title em {color:var(--mint);font-style:normal;}
+
+.subtitle {
+  font-size:15px;
+  color:var(--muted);
+  font-weight:400;
+  letter-spacing:0.5px;
+  margin-bottom:32px;
+}
+
+/* ── INSTRUCTION CARD ── */
+.icard {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:24px 26px;
+  margin-bottom:12px;
+  position:relative;
+  box-shadow:0 1px 4px rgba(0,0,0,0.05);
+}
+.icard::before{
+  content:'';
+  position:absolute;
+  left:0;top:0;bottom:0;
+  width:3px;
+  background:var(--mint);
+  border-radius:10px 0 0 10px;
+}
+
+.icard-head {
+  font-size:11px;
+  letter-spacing:3px;
+  color:var(--mint);
+  font-family:'IBM Plex Mono',monospace;
+  margin-bottom:12px;
+  text-transform:uppercase;
+}
+
+.icard p {
+  font-size:14px;
+  line-height:1.75;
+  color:#5a6470;
+  margin-bottom:10px;
+  font-weight:400;
+}
+.icard p:last-child{margin-bottom:0;}
+.icard p strong{color:var(--text);font-weight:600;}
+
+.pill {
+  display:inline-block;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  padding:2px 8px;
+  border-radius:4px;
+  margin-right:5px;
+  vertical-align:middle;
+}
+.pill-tq  {background:var(--mint-soft);border:1px solid var(--mint-dim);color:var(--mint);}
+.pill-grn {background:#eaf4ee;border:1px solid #9ecdb0;color:var(--correct);}
+.pill-red {background:var(--rose-soft);border:1px solid var(--rose-dim);color:var(--rose);}
+
+/* round flow */
+.round-flow {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:14px;
+}
+.round-box {
+  flex:1;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:14px 16px;
+  text-align:center;
+}
+.round-box .rnum {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  letter-spacing:3px;
+  color:var(--muted);
+  margin-bottom:5px;
+  text-transform:uppercase;
+}
+.round-box .rname {
+  font-size:15px;
+  font-weight:600;
+  color:var(--text);
+  margin-bottom:3px;
+}
+.round-box .rdesc {
+  font-size:11px;
+  color:var(--muted);
+  line-height:1.45;
+}
+.arrow {font-size:18px;color:var(--border2);}
+
+/* ── BUTTONS ── */
+.btn {
+  display:inline-block;
+  padding:13px 28px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:14px;
+  font-weight:600;
+  letter-spacing:0.5px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  transition:all 0.18s;
+}
+.btn-tq   {background:var(--mint);color:#fff;}
+.btn-tq:hover{background:#58b0a6;box-shadow:0 4px 14px rgba(107,191,181,0.35);transform:translateY(-1px);}
+.btn-ghost{background:transparent;border:1.5px solid var(--border2);color:var(--muted);}
+.btn-ghost:hover{border-color:var(--mint);color:var(--mint);}
+.btn-full {width:100%;}
+
+/* ── QUIZ HEADER ── */
+.qz-top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+}
+.qz-label {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:11px;
+  letter-spacing:3px;
+  color:var(--muted);
+  text-transform:uppercase;
+}
+.round-tag {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  padding:3px 10px;
+  border-radius:20px;
+  background:var(--mint-soft);
+  border:1px solid var(--mint-dim);
+  color:var(--mint);
+  letter-spacing:2px;
+}
+
+/* ── STAT STRIP ── */
+.stat-strip {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-bottom:16px;
+}
+.sbox {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px 14px;
+  text-align:center;
+  box-shadow:0 1px 3px rgba(0,0,0,0.04);
+}
+.sval {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:24px;
+  color:var(--blue);
+  line-height:1;
+  margin-bottom:3px;
+}
+.sval.g{color:var(--correct);}
+.sval.r{color:var(--rose);}
+.slbl {
+  font-size:10px;
+  letter-spacing:2px;
+  color:var(--muted);
+  text-transform:uppercase;
+}
+
+/* ── TIMER BAR ── */
+.tbar-row {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin-bottom:16px;
+}
+.tbar-track {
+  flex:1;
+  height:5px;
+  background:var(--border);
+  border-radius:3px;
+  overflow:hidden;
+}
+.tbar-fill {
+  height:100%;
+  background:linear-gradient(90deg,var(--mint),var(--blue));
+  border-radius:3px;
+  transition:width 0.5s linear, background 0.4s;
+}
+.tbar-fill.hot {
+  background:linear-gradient(90deg,var(--rose),#d4906a);
+  animation:blink 0.7s ease infinite alternate;
+}
+@keyframes blink{from{opacity:1}to{opacity:0.5}}
+
+.tclock {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:18px;
+  color:var(--text);
+  min-width:46px;
+  text-align:right;
+}
+.tclock.hot{color:var(--rose);}
+
+/* ── QUESTION CARD ── */
+.qcard {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:30px 34px;
+  text-align:center;
+  margin-bottom:12px;
+  box-shadow:0 1px 4px rgba(0,0,0,0.05);
+  transition:background 0.3s;
+}
+.qcard.flash-ok {animation:fok 0.4s ease;}
+.qcard.flash-no {animation:fno 0.4s ease;}
+@keyframes fok{0%{background:rgba(90,158,122,0.12)}100%{background:var(--card)}}
+@keyframes fno{0%{background:rgba(184,96,96,0.1)}100%{background:var(--card)}}
+
+.qnum {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  letter-spacing:3px;
+  color:var(--muted2);
+  margin-bottom:12px;
+  text-transform:uppercase;
+}
+.qexpr {
+  font-family:'IBM Plex Mono',monospace;
+  font-size:clamp(30px,5.5vw,46px);
+  color:var(--text);
+  letter-spacing:0;
+  margin-bottom:0;
+}
+.qexpr .op{color:var(--blue);}
+
+/* ── FEEDBACK BAR ── */
+.fbbar {
+  display:none;
+  align-items:center;
+  gap:10px;
+  padding:11px 16px;
+  border-radius:8px;
+  font-size:14px;
+  font-weight:600;
+  letter-spacing:0.3px;
+  margin-bottom:12px;
+}
+.fbbar.show{display:flex;}
+.fbbar.ok{background:#eaf4ee;border:1px solid #9ecdb0;color:var(--correct);}
+.fbbar.no{background:var(--rose-soft);border:1px solid var(--rose-dim);color:var(--rose);}
+.fb-t{font-size:16px;}
+.fb-r{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);}
+
+/* ── INPUT ROW ── */
+.ans-row {
+  display:flex;
+  gap:10px;
+  margin-bottom:12px;
+}
+.ans-input {
+  flex:1;
+  background:var(--card);
+  border:1.5px solid var(--border2);
+  border-radius:8px;
+  padding:13px 16px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:24px;
+  color:var(--text);
+  text-align:center;
+  outline:none;
+  transition:border-color 0.2s, box-shadow 0.2s;
+  letter-spacing:2px;
+  box-shadow:0 1px 3px rgba(0,0,0,0.04);
+}
+.ans-input:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(107,191,181,0.15);}
+.ans-input.ok{border-color:var(--correct);background:#f2faf5;}
+.ans-input.no{border-color:var(--rose);background:var(--rose-soft);}
+
+/* ── HISTORY ── */
+.hist {
+  max-height:155px;
+  overflow-y:auto;
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:6px;
+  margin-bottom:12px;
+  box-shadow:0 1px 3px rgba(0,0,0,0.04);
+}
+.hist::-webkit-scrollbar{width:3px;}
+.hist::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+.hi {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 10px;
+  border-bottom:1px solid var(--surface);
+  font-family:'IBM Plex Mono',monospace;
+  font-size:12px;
+  animation:slidehi 0.2s ease;
+}
+.hi:last-child{border-bottom:none;}
+@keyframes slidehi{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:translateX(0)}}
+.hi-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+.hi-dot.c{background:var(--correct);}
+.hi-dot.w{background:var(--rose);}
+.hi-q{flex:1;color:var(--muted);}
+.hi-a{color:var(--text);}
+.hi-t{color:var(--muted2);font-size:10px;margin-left:auto;}
+
+.end-btn {
+  background:transparent;
+  border:1px solid var(--border2);
+  color:var(--muted);
+  padding:8px 18px;
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:12px;
+  letter-spacing:0.5px;
+  cursor:pointer;
+  border-radius:6px;
+  width:100%;
+  transition:all 0.2s;
+}
+.end-btn:hover{border-color:var(--rose);color:var(--rose);}
+
+/* ── TRANSITION SCREEN ── */
+.trans-box {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:36px 32px;
+  text-align:center;
+  margin-bottom:16px;
+  box-shadow:0 2px 12px rgba(0,0,0,0.06);
+}
+.trans-box h2 {
+  font-size:30px;
+  font-weight:700;
+  color:var(--text);
+  margin-bottom:8px;
+}
+.trans-box p {
+  font-size:14px;
+  color:var(--muted);
+  margin-bottom:22px;
+  line-height:1.65;
+}
+.r1-mini {
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  margin-bottom:24px;
+}
+.r1-stat {
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px;
+  text-align:center;
+}
+.r1-val{font-family:'IBM Plex Mono',monospace;font-size:20px;color:var(--mint);margin-bottom:3px;}
+.r1-lbl{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+
+/* ── RESULTS SCREEN ── */
+.res-title{
+  font-size:clamp(34px,7vw,56px);
+  font-weight:700;
+  letter-spacing:-0.5px;
+  margin-bottom:22px;
+  line-height:1.05;
+  color:var(--text);
+}
+.res-title em{color:var(--mint);font-style:normal;}
+
+.rounds-compare {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-bottom:16px;
+}
+.rcard {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:18px 20px;
+  position:relative;
+  overflow:hidden;
+  box-shadow:0 1px 4px rgba(0,0,0,0.05);
+}
+.rcard::after {
+  content:'';
+  position:absolute;
+  top:0;left:0;right:0;
+  height:3px;
+  background:var(--blue);
+  border-radius:10px 10px 0 0;
+}
+.rcard.r2::after{background:var(--mint);}
+
+.rcard-head{
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  letter-spacing:3px;
+  color:var(--muted);
+  margin-bottom:10px;
+  text-transform:uppercase;
+}
+.rcard-name{
+  font-size:16px;
+  font-weight:600;
+  color:var(--text);
+  margin-bottom:14px;
+}
+.rcard-stat{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  margin-bottom:7px;
+  border-bottom:1px solid var(--border);
+  padding-bottom:7px;
+}
+.rcard-stat:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0;}
+.rs-lbl{font-size:12px;color:var(--muted);}
+.rs-val{font-family:'IBM Plex Mono',monospace;font-size:18px;color:var(--blue);}
+.rs-val.g{color:var(--correct);}
+
+.dl-strip {
+  background:var(--mint-soft);
+  border:1px solid var(--mint-dim);
+  border-radius:8px;
+  padding:13px 16px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:14px;
+}
+.dl-strip span{font-size:13px;color:var(--muted);}
+.dl-strip strong{color:var(--mint);}
+
+.btn-row{display:flex;gap:10px;}
+.btn-row .btn{flex:1;}
+
+/* voice toast */
+#vtoast {
+  position:fixed;
+  bottom:18px;right:18px;
+  z-index:999;
+  background:var(--card);
+  border:1px solid var(--border2);
+  border-radius:20px;
+  padding:5px 13px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:10px;
+  color:var(--mint);
+  letter-spacing:2px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  opacity:0;
+  transition:opacity 0.3s;
+  pointer-events:none;
+  box-shadow:0 2px 8px rgba(0,0,0,0.08);
+}
+#vtoast.on{opacity:1;}
+.vdot{width:5px;height:5px;border-radius:50%;background:var(--mint);animation:blink 0.8s ease infinite alternate;}
+
+@media(max-width:480px){
+  .rounds-compare{grid-template-columns:1fr;}
+  .stat-strip{grid-template-columns:repeat(3,1fr);}
+}
+
+/* ── PASSWORD MODAL ── */
+.modal-overlay {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:rgba(45,53,64,0.4);
+  backdrop-filter:blur(6px);
+  z-index:200;
+  align-items:center;
+  justify-content:center;
+}
+.modal-overlay.show{display:flex;}
+.modal-box {
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:30px 32px;
+  width:100%;
+  max-width:340px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.12);
+  animation:up 0.25s ease;
+}
+.modal-box h3 {
+  font-family:'Plus Jakarta Sans',sans-serif;
+  font-size:18px;
+  font-weight:700;
+  color:var(--text);
+  margin-bottom:5px;
+}
+.modal-box p {
+  font-size:13px;
+  color:var(--muted);
+  margin-bottom:18px;
+}
+.pw-input {
+  width:100%;
+  background:var(--surface);
+  border:1.5px solid var(--border2);
+  border-radius:7px;
+  padding:11px 14px;
+  font-family:'IBM Plex Mono',monospace;
+  font-size:17px;
+  color:var(--text);
+  letter-spacing:4px;
+  outline:none;
+  margin-bottom:10px;
+  text-align:center;
+  transition:border-color 0.2s;
+}
+.pw-input:focus{border-color:var(--mint);box-shadow:0 0 0 3px rgba(107,191,181,0.15);}
+.pw-input.pw-wrong{border-color:var(--rose);animation:shake 0.3s ease;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.pw-err {
+  font-size:12px;
+  color:var(--rose);
+  text-align:center;
+  margin-bottom:10px;
+  min-height:16px;
+  font-family:'IBM Plex Mono',monospace;
+}
+.modal-btns{display:flex;gap:10px;}
+.modal-btns .btn{flex:1;padding:11px 14px;font-size:13px;}
+
+</style>
+</head>
+<body>
+
+<div id="vtoast"><div class="vdot"></div><span id="vtxt">VOICE</span></div>
+
+<div class="wrap">
+
+<!-- ════════════════════════════════
+     INTRO SCREEN
+════════════════════════════════ -->
+<div class="screen active" id="sIntro">
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:6px;">
+    <div class="title" style="margin-bottom:0;">Speedy<br><em>BEDMAS</em></div>
+    <svg width="68" height="68" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;">
+      <style>
+        .sun-group { transform-origin: 40px 40px; animation: spin-slow 8s linear infinite; }
+        .ray { stroke: #f5c842; stroke-width: 3; stroke-linecap: round; opacity: 0.85; }
+        @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .sun-pulse { transform-origin: 40px 40px; animation: pulse-sun 2.5s ease-in-out infinite; }
+        @keyframes pulse-sun { 0%,100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+      </style>
+      <g class="sun-group">
+        <line class="ray" x1="40" y1="6"  x2="40" y2="14"/>
+        <line class="ray" x1="40" y1="66" x2="40" y2="74"/>
+        <line class="ray" x1="6"  y1="40" x2="14" y2="40"/>
+        <line class="ray" x1="66" y1="40" x2="74" y2="40"/>
+        <line class="ray" x1="15" y1="15" x2="21" y2="21"/>
+        <line class="ray" x1="59" y1="59" x2="65" y2="65"/>
+        <line class="ray" x1="65" y1="15" x2="59" y2="21"/>
+        <line class="ray" x1="21" y1="59" x2="15" y2="65"/>
+      </g>
+      <g class="sun-pulse">
+        <circle cx="40" cy="40" r="16" fill="#fde74c"/>
+        <circle cx="40" cy="40" r="16" fill="none" stroke="#f5c842" stroke-width="1.5" opacity="0.5"/>
+      </g>
+    </svg>
+  </div>
+  <div class="subtitle">two rounds · sixty seconds each</div>
+
+  <div style="background:#eaf4f3;border:1px solid #a8d8d3;border-radius:8px;padding:12px 16px;margin-bottom:12px;font-size:13px;color:#4a7a74;display:flex;align-items:center;gap:10px;">
+    <span style="font-size:16px;">🔒</span>
+    <span><strong style="color:#3a6a64;">Your responses are completely anonymous.</strong> No name, email, or personal info is collected. You are assigned a random numeric ID.</span>
+  </div>
+
+  <div class="icard">
+    <div class="icard-head">HOW IT WORKS</div>
+    <p>Welcome! In this test, you will try to solve as many arithmetic questions correctly as you can within the time limit.</p>
+    <p>You will complete a practice round first to understand the format of the quiz!</p>
+    <p>You get <strong>60 seconds</strong> of back-to-back 3-number BEDMAS problems. Multiplication is capped at <strong>2-digit × 1-digit</strong>. Type your answer and press <strong>Enter</strong> or Submit. After each answer you'll immediately see ✓ or ✗ along with the correct answer if you were wrong.</p>
+    <p>
+      <span class="pill pill-grn">ACCURACY</span> % of attempted questions answered correctly.<br>
+      <span class="pill pill-tq">SPEED</span> Average seconds per question (from when it appears to when you submit — no idle time counted).
+    </p>
+    <p>Your results will be recorded in a CSV.</p>
+  </div>
+
+  <div class="icard">
+    <div class="icard-head">TWO ROUNDS</div>
+    <div class="round-flow">
+      <div class="round-box">
+        <div class="rnum">ROUND 1</div>
+        <div class="rname">Every 10s</div>
+        <div class="rdesc">Voice announces time remaining every 10 seconds</div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="round-box">
+        <div class="rnum">ROUND 2</div>
+        <div class="rname">Last 10s</div>
+        <div class="rdesc">Voice only counts down the final 10 seconds</div>
+      </div>
+    </div>
+    <p style="margin-top:14px;">Each round tracks its own accuracy and speed separately so you can compare.</p>
+  </div>
+
+  <button class="btn btn-tq btn-full" onclick="startTrial()" style="margin-top:6px;">Start Practice Round</button>
+</div>
+
+
+<!-- ════════════════════════════════
+     TRIAL DONE SCREEN
+════════════════════════════════ -->
+<div class="screen" id="sTrialDone">
+  <div class="trans-box">
+    <h2>Practice Done!</h2>
+    <p>That was just a warm-up — those answers are <strong>not recorded</strong>.<br>The real test starts now. You'll do two timed rounds of 60 seconds each.</p>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:24px;">When you're ready, press the button below to begin Round 1.</p>
+    <button class="btn btn-tq btn-full" onclick="startRound(1)">Begin Round 1</button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     QUIZ SCREEN
+════════════════════════════════ -->
+<div class="screen" id="sQuiz">
+  <div class="qz-top">
+    <div class="qz-label">Speedy BEDMAS</div>
+    <div class="round-tag" id="roundTag">ROUND 1</div>
+  </div>
+
+  <div class="stat-strip">
+    <div class="sbox"><div class="sval" id="sCorrect">0</div><div class="slbl">Correct</div></div>
+    <div class="sbox"><div class="sval r" id="sWrong">0</div><div class="slbl">Wrong</div></div>
+    <div class="sbox"><div class="sval g" id="sAccuracy">—</div><div class="slbl">Accuracy</div></div>
+  </div>
+
+  <div class="tbar-row">
+    <div class="tbar-track"><div class="tbar-fill" id="tbarFill" style="width:100%"></div></div>
+    <div class="tclock" id="tclock">1:00</div>
+  </div>
+
+  <div class="qcard" id="qcard">
+    <div class="qnum" id="qnum">QUESTION 1</div>
+    <div class="qexpr" id="qexpr">—</div>
+  </div>
+
+  <div class="fbbar" id="fbbar">
+    <span class="fb-t" id="fbicon"></span>
+    <span id="fbmsg"></span>
+    <span class="fb-r" id="fbright"></span>
+  </div>
+
+  <div class="ans-row">
+    <input type="number" id="ansInput" class="ans-input" placeholder="?" autocomplete="off">
+    <button class="btn btn-tq" onclick="submitAnswer()" id="subBtn">Submit</button>
+  </div>
+
+  <div class="hist" id="hist">
+    <div class="hi" id="histEmpty" style="justify-content:center;color:var(--muted);font-size:11px;padding:14px;">answers will appear here</div>
+  </div>
+
+  <button class="end-btn" onclick="forceEnd()">⏹ end session early</button>
+</div>
+
+
+<!-- ════════════════════════════════
+     TRANSITION SCREEN
+════════════════════════════════ -->
+<div class="screen" id="sTrans">
+  <div class="trans-box">
+    <h2>Round 1 Done!</h2>
+    <p>Here's how you did. Round 2 uses a different voice cue — only the final 10 seconds are announced.</p>
+    <div class="r1-mini">
+      <div class="r1-stat"><div class="r1-val" id="t1acc">—</div><div class="r1-lbl">Accuracy</div></div>
+      <div class="r1-stat"><div class="r1-val" id="t1spd">—</div><div class="r1-lbl">Avg Speed</div></div>
+      <div class="r1-stat"><div class="r1-val" id="t1att">0</div><div class="r1-lbl">Attempted</div></div>
+    </div>
+    <button class="btn btn-tq btn-full" onclick="startRound(2)">Start Round 2</button>
+  </div>
+</div>
+
+
+<!-- ════════════════════════════════
+     RESULTS SCREEN
+════════════════════════════════ -->
+<div class="screen" id="sResults">
+  <div class="eyebrow">session complete</div>
+  <div class="res-title">Your<br><em>Results</em></div>
+
+  <div class="rounds-compare">
+    <div class="rcard">
+      <div class="rcard-head">ROUND 1 — EVERY 10S</div>
+      <div class="rcard-name">Coached</div>
+      <div class="rcard-stat"><span class="rs-lbl">Accuracy</span><span class="rs-val g" id="r1Acc">—</span></div>
+      <div class="rcard-stat"><span class="rs-lbl">Avg Speed</span><span class="rs-val" id="r1Spd">—</span></div>
+      <div class="rcard-stat"><span class="rs-lbl">Attempted</span><span class="rs-val" id="r1Att">0</span></div>
+      <div class="rcard-stat"><span class="rs-lbl">Correct</span><span class="rs-val g" id="r1Cor">0</span></div>
+    </div>
+    <div class="rcard r2">
+      <div class="rcard-head">ROUND 2 — LAST 10S</div>
+      <div class="rcard-name">Clutch</div>
+      <div class="rcard-stat"><span class="rs-lbl">Accuracy</span><span class="rs-val g" id="r2Acc">—</span></div>
+      <div class="rcard-stat"><span class="rs-lbl">Avg Speed</span><span class="rs-val" id="r2Spd">—</span></div>
+      <div class="rcard-stat"><span class="rs-lbl">Attempted</span><span class="rs-val" id="r2Att">0</span></div>
+      <div class="rcard-stat"><span class="rs-lbl">Correct</span><span class="rs-val g" id="r2Cor">0</span></div>
+    </div>
+  </div>
+
+  <div class="dl-strip">
+    <span>CSV ready — <strong id="dlInfo">0 questions recorded</strong></span>
+    <button class="btn btn-ghost" onclick="openPwModal()" style="padding:9px 18px;font-size:13px;">↓ Download</button>
+  </div>
+
+  <div style="background:#f4f6f8;border:1px solid #dde2e8;border-radius:8px;padding:14px 16px;font-size:13px;color:#8a96a3;text-align:center;line-height:1.7;">
+    <strong style="color:#2d3540;">You're all done — thank you for participating!</strong><br>
+    Please do not retake the quiz.<br>
+    <span style="font-size:12px;">You may now close this tab.</span>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<!-- PASSWORD MODAL -->
+<div class="modal-overlay" id="pwModal">
+  <div class="modal-box">
+    <h3>🔒 Download CSV</h3>
+    <p>Enter the researcher password to export data.</p>
+    <input type="password" class="pw-input" id="pwInput" placeholder="••••••" maxlength="30" autocomplete="off">
+    <div class="pw-err" id="pwErr"></div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closePwModal()">Cancel</button>
+      <button class="btn btn-tq" onclick="checkPassword()">Download</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwRx--ce70qjOnsEPi7nVQktxUNFQ9nhgW77TlShh9NfmkPMffg19SFoH4yYn4Gaew3/exec';
+
+// Simple incrementing participant ID — stored in sessionStorage so it survives
+// accidental refreshes but resets when the browser is fully closed.
+// Each new session (clicking Start Round 1 from the intro) gets the next number.
+let PARTICIPANT_ID = null; // assigned when the user starts Round 1
+
+let currentRound = 0;
+let timeLeft = 60;
+let timerID = null;
+let voiceID = null;
+
+let question = null;
+let qStart   = null;
+let qNum     = 0;
+
+let correct = 0, wrong = 0, solveTime = 0;
+
+// per-round results
+const rounds = { 1:{}, 2:{} };
+const allData = []; // every question, both rounds
+
+// trial state
+let isTrial = false;
+let trialQNum = 0;
+const TRIAL_TOTAL = 3;
+
+// ══════════════════════════════════════════
+//  SCREENS
+// ══════════════════════════════════════════
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ══════════════════════════════════════════
+//  VOICE
+// ══════════════════════════════════════════
+function speak(txt){
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(txt);
+  u.rate = 1.1; u.pitch = 1; u.volume = 1;
+  const t = document.getElementById('vtoast');
+  const v = document.getElementById('vtxt');
+  v.textContent = txt.toUpperCase().slice(0,20);
+  t.classList.add('on');
+  u.onend = ()=> t.classList.remove('on');
+  window.speechSynthesis.speak(u);
+}
+
+function setupVoice(round){
+  if(voiceID) clearInterval(voiceID);
+  // We fire on each tick; voice logic per round handled inside timer
+}
+
+// ══════════════════════════════════════════
+//  MATH
+// ══════════════════════════════════════════
+function ri(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+
+// Always produces exactly one high-priority op (* or /) and one low-priority op (+ or -)
+// so there are always 2 DIFFERENT tiers of precedence — integer answers guaranteed.
+function genQ(){
+  const addSub = ['+', '-'];
+  const mulDiv = ['*', '/'];
+
+  for(let att=0; att<400; att++){
+    // Pick one high-priority and one low-priority op
+    const hiOp = mulDiv[ri(0,1)];
+    const loOp = addSub[ri(0,1)];
+
+    // Randomly place high-priority op as op1 or op2
+    // Pattern A:  X loOp (Y hiOp Z)   →  loOp first, hiOp second  (op1=loOp, op2=hiOp)
+    // Pattern B:  (X hiOp Y) loOp Z   →  hiOp first, loOp second  (op1=hiOp, op2=loOp)
+    const pattern = ri(0,1); // 0 = A, 1 = B
+
+    let A, B, C, op1, op2;
+
+    if(pattern === 0){
+      // A loOp B hiOp C  →  JS evaluates B hiOp C first (higher precedence)
+      op1 = loOp; op2 = hiOp;
+
+      if(hiOp === '*'){
+        // B * C: max 2-digit × 1-digit
+        B = ri(2, 20); C = ri(2, 9);
+        if(B > 9) C = ri(2, 9); // B is 2-digit, C must be 1-digit
+      } else {
+        // B / C: integer result required
+        C = ri(2, 9);
+        B = C * ri(1, 12); // B divisible by C
+      }
+      A = ri(1, 40);
+
+    } else {
+      // A hiOp B loOp C  →  JS evaluates A hiOp B first
+      op1 = hiOp; op2 = loOp;
+
+      if(hiOp === '*'){
+        // A * B: max 2-digit × 1-digit
+        A = ri(2, 20); B = ri(2, 9);
+        if(A > 9) B = ri(2, 9);
+      } else {
+        // A / B: integer result required
+        B = ri(2, 9);
+        A = B * ri(1, 12);
+      }
+      C = ri(1, 40);
+    }
+
+    let result;
+    try { result = Function(`"use strict";return(${A}${op1}${B}${op2}${C})`)(); }
+    catch(e){ continue; }
+
+    if(!Number.isInteger(result)) continue;
+    if(result < -999 || result > 9999) continue;
+
+    const disp = `${A} ${op1} ${B} ${op2} ${C}`
+      .replace(/\*/g,'×').replace(/\//g,'÷');
+    return { disp, ans: result };
+  }
+  // fallback (should basically never hit)
+  return { disp: '12 + 4 × 3', ans: 24 };
+}
+
+// ══════════════════════════════════════════
+//  TRIAL ROUND
+// ══════════════════════════════════════════
+function startTrial(){
+  isTrial = true;
+  trialQNum = 0;
+  timeLeft = 999; // effectively infinite — trial is question-count based, not timed
+  qNum = 0; correct = 0; wrong = 0; solveTime = 0;
+  question = null; qStart = null;
+
+  document.getElementById('sCorrect').textContent = '0';
+  document.getElementById('sWrong').textContent   = '0';
+  document.getElementById('sAccuracy').textContent= '—';
+  document.getElementById('roundTag').textContent = 'PRACTICE';
+  document.getElementById('hist').innerHTML =
+    `<div class="hi" id="histEmpty" style="justify-content:center;color:var(--muted);font-size:11px;padding:14px;">answers will appear here</div>`;
+  document.getElementById('fbbar').className = 'fbbar';
+
+  // Hide the timer bar during trial — replace with a progress indicator
+  document.getElementById('tbarFill').style.width = '100%';
+  document.getElementById('tclock').textContent = '3 left';
+  document.getElementById('tbarFill').classList.remove('hot');
+  document.getElementById('tclock').classList.remove('hot');
+
+  show('sQuiz');
+  speak('Practice round. 3 questions.');
+  loadQ();
+}
+
+function updateTrialProgress(){
+  const left = TRIAL_TOTAL - trialQNum;
+  document.getElementById('tclock').textContent = left > 0 ? `${left} left` : 'done';
+  document.getElementById('tbarFill').style.width = ((left / TRIAL_TOTAL) * 100) + '%';
+}
+
+// ══════════════════════════════════════════
+//  START ROUND
+// ══════════════════════════════════════════
+function startRound(r){
+  isTrial = false;
+  // Assign a new incremental ID only at the start of a fresh session (Round 1)
+  if(r === 1){
+    const next = parseInt(localStorage.getItem('bedmas_pid') || '0') + 1;
+    localStorage.setItem('bedmas_pid', next);
+    PARTICIPANT_ID = next;
+    rounds[1] = {}; rounds[2] = {};
+  }
+  currentRound = r;
+  timeLeft = 60;
+  qNum = 0; correct = 0; wrong = 0; solveTime = 0;
+  question = null; qStart = null;
+
+  // Reset UI
+  document.getElementById('sCorrect').textContent = '0';
+  document.getElementById('sWrong').textContent   = '0';
+  document.getElementById('sAccuracy').textContent= '—';
+  document.getElementById('roundTag').textContent = `ROUND ${r}`;
+  document.getElementById('hist').innerHTML =
+    `<div class="hi" id="histEmpty" style="justify-content:center;color:var(--muted);font-size:11px;padding:14px;">answers will appear here</div>`;
+  document.getElementById('fbbar').className = 'fbbar';
+
+  updateTimer();
+  show('sQuiz');
+
+  // Timer
+  if(timerID) clearInterval(timerID);
+  timerID = setInterval(()=>{
+    timeLeft--;
+    updateTimer();
+
+    // Voice logic
+    if(r===1){
+      // every 10 seconds
+      if(timeLeft>0 && timeLeft%10===0) speak(`${timeLeft} seconds`);
+    } else {
+      // only last 10, every second
+      if(timeLeft>0 && timeLeft<=10) speak(`${timeLeft}`);
+    }
+
+    if(timeLeft<=0){
+      clearInterval(timerID);
+      timerID=null;
+      setTimeout(()=> finishRound(r), 700);
+    }
+  },1000);
+
+  speak(r===1 ? 'Round 1. Go!' : 'Round 2. Go!');
+  loadQ();
+}
+
+// ══════════════════════════════════════════
+//  TIMER UI
+// ══════════════════════════════════════════
+function updateTimer(){
+  const pct = (timeLeft/60)*100;
+  const fill = document.getElementById('tbarFill');
+  const clk  = document.getElementById('tclock');
+  fill.style.width = pct+'%';
+  const hot = timeLeft<=10;
+  fill.classList.toggle('hot', hot);
+  clk.classList.toggle('hot', hot);
+  const m=Math.floor(timeLeft/60), s=timeLeft%60;
+  clk.textContent = `${m}:${String(s).padStart(2,'0')}`;
+}
+
+// ══════════════════════════════════════════
+//  QUESTION
+// ══════════════════════════════════════════
+function loadQ(){
+  if(!isTrial && timeLeft<=0) return;
+  question = genQ();
+  qNum++;
+  qStart = performance.now();
+
+  document.getElementById('qnum').textContent = `QUESTION ${qNum}`;
+
+  // colour the operators in the expression
+  const coloured = question.disp.replace(/(×|÷|\+|−|-)/g,
+    m=>`<span class="op">${m}</span>`);
+  document.getElementById('qexpr').innerHTML = coloured + ' <span class="op">=</span> ?';
+
+  const inp = document.getElementById('ansInput');
+  inp.value=''; inp.className='ans-input'; inp.disabled=false;
+  document.getElementById('subBtn').disabled=false;
+  document.getElementById('fbbar').className='fbbar';
+  document.getElementById('qcard').className='qcard';
+
+  setTimeout(()=>inp.focus(),30);
+}
+
+// ══════════════════════════════════════════
+//  SUBMIT
+// ══════════════════════════════════════════
+function submitAnswer(){
+  if(!question || (!isTrial && timeLeft<=0)) return;
+  const inp = document.getElementById('ansInput');
+  if(inp.disabled) return;
+  const raw = inp.value.trim();
+  if(raw==='') return;
+
+  const userAns = parseInt(raw,10);
+  const ok = userAns === question.ans;
+  const elapsed = (performance.now()-qStart)/1000;
+
+  inp.disabled=true;
+  document.getElementById('subBtn').disabled=true;
+
+  if(ok){ correct++; inp.className='ans-input ok'; document.getElementById('qcard').className='qcard flash-ok'; }
+  else  { wrong++;   inp.className='ans-input no'; document.getElementById('qcard').className='qcard flash-no'; }
+  solveTime += elapsed;
+
+  const att = correct+wrong;
+  const acc = Math.round((correct/att)*100);
+  document.getElementById('sCorrect').textContent = correct;
+  document.getElementById('sWrong').textContent   = wrong;
+  document.getElementById('sAccuracy').textContent= acc+'%';
+
+  // feedback bar
+  const fb = document.getElementById('fbbar');
+  document.getElementById('fbicon').textContent = ok ? '✓' : '✗';
+  document.getElementById('fbmsg').textContent  = ok ? 'Correct!' : `Wrong — answer: ${question.ans}`;
+  document.getElementById('fbright').textContent= elapsed.toFixed(1)+'s';
+  fb.className = 'fbbar show '+(ok?'ok':'no');
+
+  // history
+  pushHistory(question.disp, userAns, question.ans, ok, elapsed);
+
+  // record (only during real rounds, not trial)
+  if(!isTrial){
+    allData.push({
+      participant_id: PARTICIPANT_ID,
+      session_timestamp: new Date().toISOString(),
+      round: currentRound,
+      voice_mode: currentRound===1 ? 'every_10s' : 'last_10s_only',
+      question_number: qNum,
+      expression: question.disp,
+      correct_answer: question.ans,
+      user_answer: userAns,
+      is_correct: ok?'TRUE':'FALSE',
+      time_s: elapsed.toFixed(3)
+    });
+  }
+
+  question=null; qStart=null;
+
+  if(isTrial){
+    trialQNum++;
+    updateTrialProgress();
+    if(trialQNum >= TRIAL_TOTAL){
+      // Trial complete — show transition after brief pause
+      setTimeout(()=> show('sTrialDone'), 1000);
+    } else {
+      setTimeout(()=> loadQ(), 900);
+    }
+  } else {
+    if(timeLeft>0) setTimeout(()=>{ if(timeLeft>0) loadQ(); }, 900);
+  }
+}
+
+function pushHistory(expr, ua, ca, ok, t){
+  const wrap = document.getElementById('hist');
+  const empty = document.getElementById('histEmpty');
+  if(empty) empty.remove();
+
+  const d = document.createElement('div');
+  d.className='hi';
+  d.innerHTML=`
+    <div class="hi-dot ${ok?'c':'w'}"></div>
+    <div class="hi-q">${expr} = ${ua}</div>
+    ${!ok?`<div class="hi-a">✓ ${ca}</div>`:''}
+    <div class="hi-t">${t.toFixed(1)}s</div>`;
+  wrap.insertBefore(d, wrap.firstChild);
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && document.querySelector('.screen.active')?.id==='sQuiz')
+    submitAnswer();
+});
+
+// ══════════════════════════════════════════
+//  FINISH ROUND
+// ══════════════════════════════════════════
+function finishRound(r){
+  clearInterval(timerID); timerID=null;
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+
+  const att = correct+wrong;
+  const acc = att>0 ? Math.round((correct/att)*100) : 0;
+  const spd = att>0 ? (solveTime/att) : 0;
+
+  rounds[r] = { att, correct, wrong, acc, spd };
+
+  // Build rows for this round to send to Google Sheets
+  const roundData = allData.filter(d => d.round === r);
+  const rows = roundData.map(d => [
+    d.session_timestamp,
+    d.participant_id,
+    d.round,
+    d.voice_mode,
+    d.question_number,
+    d.expression,
+    d.correct_answer,
+    d.user_answer,
+    d.is_correct,
+    d.time_s,
+    acc,
+    spd.toFixed(3),
+    att
+  ]);
+
+  // Send to Google Sheets in background (no await — don't block UI)
+  fetch(SHEETS_URL, {
+    method: 'POST',
+    body: JSON.stringify({ rows }),
+    headers: { 'Content-Type': 'text/plain' } // text/plain avoids CORS preflight
+  }).catch(() => {}); // silently ignore network errors
+
+  if(r===1){
+    document.getElementById('t1acc').textContent = att>0 ? acc+'%' : 'N/A';
+    document.getElementById('t1spd').textContent = att>0 ? spd.toFixed(1)+'s' : '—';
+    document.getElementById('t1att').textContent = att;
+    show('sTrans');
+    speak(`Round 1 done. ${correct} correct out of ${att}.`);
+  } else {
+    showResults();
+  }
+}
+
+function forceEnd(){
+  if(isTrial) return; // can't force-end a trial
+  if(timerID){ clearInterval(timerID); timerID=null; }
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  finishRound(currentRound);
+}
+
+// ══════════════════════════════════════════
+//  RESULTS
+// ══════════════════════════════════════════
+function showResults(){
+  const r1=rounds[1]||{att:0,correct:0,acc:0,spd:0};
+  const r2=rounds[2]||{att:0,correct:0,acc:0,spd:0};
+
+  const fmt = (r,key) => {
+    if(r.att===0) return key==='spd'?'—':'N/A';
+    if(key==='acc') return r.acc+'%';
+    if(key==='spd') return r.spd.toFixed(1)+'s';
+    return r[key];
+  };
+
+  document.getElementById('r1Acc').textContent = fmt(r1,'acc');
+  document.getElementById('r1Spd').textContent = fmt(r1,'spd');
+  document.getElementById('r1Att').textContent = r1.att||0;
+  document.getElementById('r1Cor').textContent = r1.correct||0;
+
+  document.getElementById('r2Acc').textContent = fmt(r2,'acc');
+  document.getElementById('r2Spd').textContent = fmt(r2,'spd');
+  document.getElementById('r2Att').textContent = r2.att||0;
+  document.getElementById('r2Cor').textContent = r2.correct||0;
+
+  document.getElementById('dlInfo').textContent =
+    `${allData.length} questions saved`;
+
+  speak('Session complete!');
+  show('sResults');
+}
+
+// ══════════════════════════════════════════
+//  PASSWORD + CSV
+// ══════════════════════════════════════════
+const CSV_PASSWORD = 'bedmas2024';
+
+function openPwModal(){
+  document.getElementById('pwInput').value='';
+  document.getElementById('pwErr').textContent='';
+  document.getElementById('pwInput').className='pw-input';
+  document.getElementById('pwModal').classList.add('show');
+  setTimeout(()=>document.getElementById('pwInput').focus(),80);
+}
+
+function closePwModal(){
+  document.getElementById('pwModal').classList.remove('show');
+}
+
+function checkPassword(){
+  const val = document.getElementById('pwInput').value;
+  if(val === CSV_PASSWORD){
+    closePwModal();
+    downloadCSV();
+  } else {
+    const inp = document.getElementById('pwInput');
+    inp.className='pw-input pw-wrong';
+    document.getElementById('pwErr').textContent='Incorrect password.';
+    setTimeout(()=>{ inp.className='pw-input'; inp.value=''; inp.focus(); },600);
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter' && document.getElementById('pwModal').classList.contains('show'))
+    checkPassword();
+  if(e.key==='Escape' && document.getElementById('pwModal').classList.contains('show'))
+    closePwModal();
+});
+
+function downloadCSV(){
+  const header = ['session_timestamp','participant_id','round','voice_mode','question_number',
+    'expression','correct_answer','user_answer','is_correct','time_s'];
+  const rows = [header.join(',')];
+  allData.forEach(d=>{
+    rows.push([
+      d.session_timestamp, d.participant_id, d.round, d.voice_mode, d.question_number,
+      `"${d.expression}"`, d.correct_answer, d.user_answer, d.is_correct, d.time_s
+    ].join(','));
+  });
+  const blob = new Blob([rows.join('\n')],{type:'text/csv'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download=`speedy_bedmas_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
